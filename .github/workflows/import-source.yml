@@ -1,0 +1,66 @@
+name: Import verified Gym OS source snapshot
+
+on:
+  push:
+    paths:
+      - "GymOS_Development_Package.zip"
+
+permissions:
+  contents: write
+
+jobs:
+  import-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out development repository
+        uses: actions/checkout@v4
+
+      - name: Verify and safely extract source package
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "8eaf08166588dd30a3c9a08006b7375c60647a4470e496e71d0439057ece1085  GymOS_Development_Package.zip" | sha256sum --check
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import os
+          import stat
+
+          archive = Path("GymOS_Development_Package.zip")
+          destination = Path(os.environ["RUNNER_TEMP"]) / "gymos-source"
+          destination.mkdir(parents=True, exist_ok=True)
+
+          with ZipFile(archive) as zf:
+              for item in zf.infolist():
+                  name = Path(item.filename)
+                  if name.is_absolute() or ".." in name.parts:
+                      raise SystemExit(f"Unsafe archive path: {item.filename}")
+                  mode = item.external_attr >> 16
+                  if stat.S_ISLNK(mode):
+                      raise SystemExit(f"Symlink not permitted in source archive: {item.filename}")
+              zf.extractall(destination)
+
+          print(f"Extracted {len(list(destination.rglob('*')))} package entries")
+          PY
+          cd "$RUNNER_TEMP/gymos-source"
+          sha256sum --check SOURCE_MANIFEST.sha256
+
+      - name: Import source files without replacing repository README or importer
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_DIR="$RUNNER_TEMP/gymos-source"
+          mkdir -p docs
+          cp "$SOURCE_DIR/README.md" docs/ORIGINAL_README.md
+          rsync -a             --exclude='/README.md'             --exclude='/.github/workflows/import-source.yml'             "$SOURCE_DIR/" ./
+          rm GymOS_Development_Package.zip
+
+      - name: Commit imported source snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: import verified Gym OS source snapshot [skip ci]"
+          git push
