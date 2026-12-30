@@ -3,7 +3,7 @@ name: Import verified Gym OS source snapshot
 on:
   push:
     paths:
-      - "GymOS_Development_Package.zip"
+      - "GymOS_Development_Package_Refreshed.zip"
 
 permissions:
   contents: write
@@ -19,14 +19,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo "b7d21a30238f4a95043365c9cfb3c8f46a15ce2560862e11a0fde20ad81cec01  GymOS_Development_Package.zip" | sha256sum --check
+          echo "33fd9e191676add0485f7f46f1ce051c6d450a374b1c9e0d354b9eec48d98863  GymOS_Development_Package_Refreshed.zip" | sha256sum --check
           python - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
           import os
           import stat
 
-          archive = Path("GymOS_Development_Package.zip")
+          archive = Path("GymOS_Development_Package_Refreshed.zip")
           destination = Path(os.environ["RUNNER_TEMP"]) / "gymos-source"
           destination.mkdir(parents=True, exist_ok=True)
 
@@ -53,7 +53,7 @@ jobs:
           mkdir -p docs
           cp "$SOURCE_DIR/README.md" docs/ORIGINAL_README.md
           rsync -a             --exclude='/README.md'             --exclude='/.github/workflows/import-source.yml'             "$SOURCE_DIR/" ./
-          rm GymOS_Development_Package.zip
+          rm GymOS_Development_Package_Refreshed.zip
 
       - name: Commit imported source snapshot
         shell: bash
