@@ -19,7 +19,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo "641a5a29a27558c637ad30fba4cacf15d9957e1e9c8344e5cda01f42fc59a4e9  GymOS_Development_Package.zip" | sha256sum --check
+          echo "b7d21a30238f4a95043365c9cfb3c8f46a15ce2560862e11a0fde20ad81cec01  GymOS_Development_Package.zip" | sha256sum --check
           python - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
